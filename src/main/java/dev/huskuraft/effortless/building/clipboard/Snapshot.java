@@ -17,6 +17,7 @@ import dev.huskuraft.effortless.building.operation.ItemStackUtils;
 import dev.huskuraft.effortless.building.pattern.MirrorContext;
 import dev.huskuraft.effortless.building.pattern.MoveContext;
 import dev.huskuraft.effortless.building.pattern.RotateContext;
+import dev.huskuraft.effortless.building.structure.builder.BlockStructure;
 
 // extras: what a schematic has beyond blocks (entities, pending ticks), kept as read and unused for now
 public record Snapshot(
@@ -60,7 +61,7 @@ public record Snapshot(
     }
 
     public int volume() {
-        return box().volume();
+        return BlockStructure.volume(box());
     }
 
     public Vector3i box() {
