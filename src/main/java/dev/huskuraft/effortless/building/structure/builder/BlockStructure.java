@@ -13,15 +13,31 @@ import dev.huskuraft.universal.api.core.Direction;
 import dev.huskuraft.universal.api.core.Player;
 import dev.huskuraft.universal.api.math.MathUtils;
 import dev.huskuraft.universal.api.math.Vector3d;
+import dev.huskuraft.universal.api.math.Vector3i;
 import dev.huskuraft.effortless.building.Context;
 
 public interface BlockStructure extends Structure {
 
     double LOOK_VEC_TOLERANCE = 0.01;
 
+    static int volume(Vector3i box) {
+        var x = (long) box.x();
+        var y = (long) box.y();
+        var z = (long) box.z();
+        if (x <= 0 || y <= 0 || z <= 0) {
+            return 0;
+        }
+        var xy = x * y;
+        if (xy >= Integer.MAX_VALUE) {
+            return Integer.MAX_VALUE;
+        }
+        var xyz = xy * z;
+        return xyz >= Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) xyz;
+    }
+
     @Override
     default int volume(Context context) {
-        return context.getInteractionBox().volume();
+        return volume(context.getInteractionBox());
     }
 
     static TraceShape getShape(int x1, int y1, int z1, int x2, int y2, int z2) {
