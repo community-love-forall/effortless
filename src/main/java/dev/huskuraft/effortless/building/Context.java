@@ -268,6 +268,9 @@ public record Context(
 
     // for build mode only
     public Stream<BlockInteraction> collectInteractions() {
+        if (!isVolumeInBounds()) {
+            return Stream.empty();
+        }
         // an out-of-reach preview still shows its blocks; its operations fail them as out of reach
         if (tracingResult().isSuccess() || tracingResult() == TracingResult.FAILED && isPreviewType() && isOutOfReach()) {
             return structure().collect(this).map(blockPosition -> withPosition(getInteraction(0), blockPosition));
@@ -294,17 +297,28 @@ public record Context(
         if (buildState() == BuildState.PASTE_STRUCTURE) {
             return clipboard().snapshot().box();
         }
-        if (interactions().isEmpty() || interactions().isMissing()) {
+        if (interactions().isEmpty() || interactions().isMissing() && !isOutOfReach()) {
             return Vector3i.ZERO;
         }
         return BoundingBox3d.fromLowerCornersOf(interactions().results().stream().map(BlockInteraction::getBlockPosition).map(BlockPosition::toVector3i).toArray(Vector3i[]::new)).getSize().toVector3i();
     }
 
     public int getVolume() {
-        if (buildState() == BuildState.PASTE_STRUCTURE) {
-            return (int) (clipboard().snapshot().volume() * pattern().volumeMultiplier());
+        var volume = buildState() == BuildState.PASTE_STRUCTURE
+                ? clipboard().snapshot().volume()
+                : structure().volume(this);
+        if (volume == 0) {
+            return 0;
         }
-        return (int) (structure().volume(this) * pattern().volumeMultiplier());
+        var multiplier = pattern().volumeMultiplier();
+        if (multiplier <= 0f) {
+            return 0;
+        }
+        if (volume < 0) {
+            return Integer.MAX_VALUE;
+        }
+        var scaled = (double) volume * multiplier;
+        return scaled >= Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) scaled;
     }
 
     public int getMaxVolume() {
@@ -318,7 +332,8 @@ public record Context(
     }
 
     public boolean isVolumeInBounds() {
-        return getVolume() <= getMaxVolume();
+        var volume = getVolume();
+        return volume >= 0 && volume <= getMaxVolume();
     }
 
     public boolean hasPermission() {
